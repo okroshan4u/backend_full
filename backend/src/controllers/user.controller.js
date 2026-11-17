@@ -123,7 +123,7 @@ const loginUser = asyncHandler(async (req, res)=>{
     if(!user){
         throw new ApiError(404, "User does not exist")
     }
-    // here User and user are different User is comming from mongoose which we made from mongoose model but 
+    // here User and user are different; User is comming from mongoose which we made from mongoose model
     // so User will have the methods of mongoose and will not have the method that we have created
 
     // user this user will have all the method that we created for checking the user 
@@ -165,6 +165,10 @@ const loginUser = asyncHandler(async (req, res)=>{
         )
     
 
+})
+
+const logoutUser = asyncHandler(async(req, res)=>{
+    
 })
 
 export {
