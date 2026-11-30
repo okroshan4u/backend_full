@@ -168,6 +168,28 @@ const loginUser = asyncHandler(async (req, res)=>{
 })
 
 const logoutUser = asyncHandler(async(req, res)=>{
+    await User.findByIdAndUpdate(
+        req.user._id,
+        {
+            $set: {
+                refreshToken: undefined // here deleted the refreshToken of the loggedIn user to logout
+            }
+        },
+        {
+            new:true  // because in response we want the new updated value 
+        }
+    )
+
+    const options = {
+        httpOnly:true,
+        secure:true
+    }
+
+    return res
+    .status(200)
+    .clearCookie("accesToken", options)
+    .clearCookie("refreshToken", options)
+    .json(new ApiResponse(200, {}, "User logged Out"))
     
 })
 
