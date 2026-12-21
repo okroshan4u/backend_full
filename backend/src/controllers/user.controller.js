@@ -115,6 +115,11 @@ const loginUser = asyncHandler(async (req, res)=>{
     if(!username || !email){
         throw new ApiError(400, "email or username is required for login")
     }
+    
+    // Use below one if you want user to make login with either email or username, but not both.
+    // if (!(username || email)) {
+    //     throw new ApiError(400, "Username or email is required");
+    // }
 
     const user = await User.findOne({
         $or:[{email},{username}]
@@ -142,7 +147,7 @@ const loginUser = asyncHandler(async (req, res)=>{
     // now question is that if hitting the database is expesive then update the user here only 
     // or if it is not then hit the database ( apply the method accordigly )
 
-    const loggedInUser = await User.findById(user._id).select("-password -refreshToken")
+const loggedInUser = await User.findById(user._id).select("-password -refreshToken")
 
         const options = {
             httpOnly:true,
@@ -201,5 +206,6 @@ const logoutUser = asyncHandler(async(req, res)=>{
 export {
     registerUser,
     loginUser,
+    // loggedInUser,
     logoutUser
 }
