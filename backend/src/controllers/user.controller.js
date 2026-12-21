@@ -115,7 +115,7 @@ const loginUser = asyncHandler(async (req, res)=>{
     if(!username || !email){
         throw new ApiError(400, "email or username is required for login")
     }
-    
+
     // Use below one if you want user to make login with either email or username, but not both.
     // if (!(username || email)) {
     //     throw new ApiError(400, "Username or email is required");
@@ -156,7 +156,7 @@ const loggedInUser = await User.findById(user._id).select("-password -refreshTok
 
         return res
         .status(200)
-        .cookie("accesToken", accessToken, options)
+        .cookie("accessToken", accessToken, options)
         .cookie("refreshToken", refreshToken, options)
         .json(
             new ApiResponse(
@@ -206,6 +206,5 @@ const logoutUser = asyncHandler(async(req, res)=>{
 export {
     registerUser,
     loginUser,
-    // loggedInUser,
     logoutUser
 }
