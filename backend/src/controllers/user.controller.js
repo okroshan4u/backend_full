@@ -281,7 +281,7 @@ const updateAccountDetails = asyncHandler(async(req, res)=>{
     }
 
     const user = await User.findByIdAndUpdate(
-        req.user._id 
+        req.user._id ,
         {
             $set: {
                 fullname: fullname,
@@ -297,6 +297,66 @@ const updateAccountDetails = asyncHandler(async(req, res)=>{
     
 })
 
+const updateUserAvatar = asyncHandler(async(req, res)=>{
+    const avatarLocalPath = req.file?.path
+
+    if(!avatarLocalPath){
+        throw new ApiError(401, "Avatar file is missing || avatarLocalPath")
+    }
+
+    const avatar = await uploadOnCloudinary(avatarLocalPath)
+    
+    if(!avatar?.url){
+        throw new ApiError(401, "Error while uploading on cloudinary")
+    }
+
+    const user = await User.findByIdAndUpdate(
+        req.user._id,
+        {
+            $set:{
+                avatar : avatar.url
+            }
+        },
+        {
+            new: true
+        }
+    ).select("-password")
+
+    return res
+    .status(200)
+    .json(200 , new ApiResponse(200, "avatar updated successfully"))
+
+})
+
+const updateUserCoverImage = asyncHandler(async(req, res)=>{
+    const coverImageLocalPath = req.file?.path
+
+    if(!coverImageLocalPath){
+        throw new ApiError(401, "CoverImage file is missing || coverImageLocalPath")
+    }
+    
+    const coverImage = await uploadOnCloudinary(coverImageLocalPath)
+
+    if(!coverImage.url ){
+        throw new ApiError(401, "Error while uploading the coverImage on cloudinary")
+    }
+
+    const user = User.findByIdAndUpdate(
+        req.user?._id,
+        {
+        $set:{
+            coverImage : coverImage.url
+        }
+        },
+        {new: true}
+    ).select("-password")
+
+    return res
+    .status(200)
+    .json(200, new ApiResponse(200, "Cover image uploaded successfully"))
+})
+
+
 export {
     registerUser,
     loginUser,
@@ -304,5 +364,7 @@ export {
     refreshAccessToken,
     changeCurrentPassword,
     getCurrentUser,
-    updateAccountDetails
+    updateAccountDetails,
+    updateUserAvatar,
+    updateUserCoverImage
 }
