@@ -244,10 +244,65 @@ const refreshAccessToken = asyncHandler(async(req, res)=>{
 })
 
 
+const changeCurrentPassword = asyncHandler(async(req , res)=>{
+    const {oldPassword, newPassword} = req.body  // yanha hum maan kar chal rahe hai ki frontend se ye dono filed aa rahi hai oldpassword and newpassword
+
+    const user = await User.findById(req.user?._id)
+
+    const isPasswordCorrect =  await isPasswordCorrect(oldPassword)
+
+    if(!isPasswordCorrect){
+        throw new ApiError(401, "Invalid old password")
+    }
+
+    user.password = newPassword
+
+    await user.save({validateBeforeSave: false})
+
+    return res
+    .status(200)
+    .json(new ApiResponse(200,{}, "Password changed successfully"))
+
+
+})
+
+
+const getCurrentUser = asyncHandler(async(req , res)=>{
+    return res
+    .status(200)
+    .json(200, req.user , "Current user fetched successfully")
+})
+
+const updateAccountDetails = asyncHandler(async(req, res)=>{
+    const {fullname , email} = req.body
+
+    if(!fullname || !email){
+        throw new ApiError(401, "All fileds are required")
+    }
+
+    const user = await User.findByIdAndUpdate(
+        req.user._id 
+        {
+            $set: {
+                fullname: fullname,
+                email: email
+            }
+        },
+        {new : true}
+    ).select("-password")
+
+    return res
+    .status(200)
+    .json(200 , new ApiResponse(200, "user updated successfully"))
+    
+})
 
 export {
     registerUser,
     loginUser,
     logoutUser,
-    refreshAccessToken
+    refreshAccessToken,
+    changeCurrentPassword,
+    getCurrentUser,
+    updateAccountDetails
 }
