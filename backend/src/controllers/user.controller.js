@@ -403,7 +403,7 @@ const getUserChannelProfile = asyncHandler(async(req, res)=>{
                 from:"subscriptions" , // here we are using subscrition model but it will became plural in the mongodb and in lowercase
                 localField:"_id",
                 foreignField:"channel",
-                as:"subscriber"
+                as:"subscribers"
             }
         },
         {
