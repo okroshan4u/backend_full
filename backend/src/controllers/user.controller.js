@@ -3,6 +3,7 @@ import {ApiError} from "../utils/ApiError.js"
 import {User} from "../models/user.models.js"
 import { uploadOnCloudinary } from "../utils/cloudinary.js"
 import { ApiResponse } from "../utils/ApiResponse.js"
+import mongoose from "mongoose"
 import jwt from "jsonwebtoken"
 
 
@@ -489,7 +490,9 @@ const getWatchHistory = asyncHandler(async(req, res)=>{
                     },
                     {
                         $addFields:{
-                            $first:"$owner"
+                            owner:{
+                                $first:"$owner"
+                            }
                         }
                     }
                 ]
