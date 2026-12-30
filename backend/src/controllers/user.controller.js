@@ -26,7 +26,6 @@ const generateAccessAndRefreshToken = async(userId) =>{
 }
 
 
-
 const registerUser = asyncHandler( async (req , res)=>{
     // get user details from backend
     // validation - not empty
