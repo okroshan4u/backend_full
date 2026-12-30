@@ -181,6 +181,30 @@ const logoutUser = asyncHandler(async(req, res)=>{
         //         refreshToken: undefined // here deleted the refreshToken of the loggedIn user to logout
         //     }
         // },
+
+        // Mongoose ke through undefined set karne par generally us field ko update
+        // operation mein omit kar diya jata hai. Isliye existing refreshToken database mein reh sakta hai.
+        //Jab tum ye likhte ho:
+        //$set: {
+        //     refreshToken: undefined
+        // }
+        //
+        //Mongoose generally undefined value ko update operation se omit kar deta hai.
+        // Conceptually, MongoDB ko kuch aisa update mil sakta hai: 
+        //{
+        //     $set: {}
+        //}
+        //Yaani MongoDB ko refreshToken update karne ka instruction hi nahi mila.
+
+
+        //$set ke through agar hum kisi field ki value undefined karte hain, toh Mongoose 
+        // generally us field ko update operation se omit kar deta hai, jiski wajah se database 
+        // mein existing value remove nahi hoti. For example, $set: { refreshToken: undefined } 
+        // likhne par existing refreshToken database mein reh sakta hai. Isliye logout ke waqt 
+        // $unset: { refreshToken: 1 } use karte hain, jo user document se refreshToken field ko 
+        // completely remove kar deta hai. Yahan 1 ka matlab value 1 set karna nahi, balki field 
+        // ko delete karna hai.
+
         {
             $unset: {
                 refreshToken: 1 // this removes the field from the document  // use  this if above does not work 
