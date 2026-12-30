@@ -278,9 +278,9 @@ const changeCurrentPassword = asyncHandler(async(req , res)=>{
 
     const user = await User.findById(req.user?._id)
 
-    const isPasswordCorrect =  await isPasswordCorrect(oldPassword)
+    const isPasswordValid =  await user.isPasswordCorrect(oldPassword)
 
-    if(!isPasswordCorrect){
+    if(!isPasswordValid){
         throw new ApiError(401, "Invalid old password")
     }
 
