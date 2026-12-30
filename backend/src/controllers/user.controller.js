@@ -176,9 +176,14 @@ const loggedInUser = await User.findById(user._id).select("-password -refreshTok
 const logoutUser = asyncHandler(async(req, res)=>{
     await User.findByIdAndUpdate(
         req.user._id,
+        // {
+        //     $set: {
+        //         refreshToken: undefined // here deleted the refreshToken of the loggedIn user to logout
+        //     }
+        // },
         {
-            $set: {
-                refreshToken: undefined // here deleted the refreshToken of the loggedIn user to logout
+            $unset: {
+                refreshToken: 1 // this removes the field from the document  // use  this if above does not work 
             }
         },
         {
