@@ -18,6 +18,15 @@ const getVideoComment = asyncHandler(async(req, res)=>{
     //                     .skip((page-1)*limit)
     //                     .limit(Number(limit))
 
+    
+    // In Mongoose, normal query methods like find() automatically cast values according 
+    // to the schema data types. For example, if the video field is of type ObjectId and 
+    // we pass videoId as a string, Mongoose automatically converts it into an ObjectId.
+    //  However, aggregation pipelines do not perform automatic schema-based type casting.
+    // Therefore, when using aggregate(), we need to manually convert the string videoId into 
+    // an ObjectId using new mongoose.Types.ObjectId(videoId) to ensure proper matching.
+
+
     // using aggregate pipeline
 
     const videoComment = await comment.aggregate([
@@ -68,6 +77,9 @@ const getVideoComment = asyncHandler(async(req, res)=>{
     .json(new ApiResponse(200, videoComment , "comments fetched successfully"))
 
 })
+
+
+
 
 
 export {
