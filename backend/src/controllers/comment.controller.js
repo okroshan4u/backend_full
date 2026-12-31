@@ -109,9 +109,56 @@ const addComment = asyncHandler(async(req, res)=>{
    
 })
 
+const updateComment = asyncHandler(async(req, res)=>{
+    const {videoId, comment_id} = req.params
+    const {content} = req.body 
+
+    // Authenticated user ki ID
+    const owner = req.user._id 
+
+    if(!videoId){
+        throw new ApiError(401, "videoId is not found while updating the comment")
+    }
+
+    if(!comment_id){
+        throw new ApiError(401, "videoId is not found while updating the comment")
+    }
+
+     if (!content?.trim()) {
+        throw new ApiError(400, "Comment content is required")
+    }
+
+    const updatedComment = await comment.findOneAndUpdate(
+        {
+            _id : comment_id,
+            video:videoId,
+            owner:owner
+        },
+        {
+            $set:{
+                content:content.trim()
+            }
+        },
+        {
+            new : true,
+            runValidators: true
+        }
+    )
+
+    if(!updatedComment){
+        throw new ApiError(404, "Comment not found or you are not authorized to update it")
+    }
+
+    return res
+    .status(200)
+    .json(new ApiResponse(200, updatedComment , "Comment updated successfully"))
+
+})
 
 
 
 export {
-    getVideoComment
+    getVideoComment,
+    addComment,
+    updateComment
 }
