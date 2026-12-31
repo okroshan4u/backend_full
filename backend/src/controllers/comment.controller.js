@@ -18,7 +18,7 @@ const getVideoComment = asyncHandler(async(req, res)=>{
     //                     .skip((page-1)*limit)
     //                     .limit(Number(limit))
 
-    
+
     // In Mongoose, normal query methods like find() automatically cast values according 
     // to the schema data types. For example, if the video field is of type ObjectId and 
     // we pass videoId as a string, Mongoose automatically converts it into an ObjectId.
@@ -78,6 +78,36 @@ const getVideoComment = asyncHandler(async(req, res)=>{
 
 })
 
+
+const addComment = asyncHandler(async(req, res)=>{
+    const {videoId} = req.params
+    const {content} = req.body
+    const owner = req.user._id
+
+    if(!videoId){
+        throw new ApiError(404, "vidoeId not found to add a comment")
+    }
+
+    if((content?.trim() === "" || content == undefined)){
+        throw new ApiError(404, "No comment added or found")
+    }
+
+    const newComment = await comment.create({
+        content:content, 
+        videoId: videoId , 
+        owner:owner
+    })
+
+    if(!newComment){
+        throw new ApiError(401, "Error while creating doc for the comment")
+    }
+
+    return res
+    .status(200)
+    .json(new ApiResponse(200, newComment , "Comment added successfully"))
+    
+   
+})
 
 
 
