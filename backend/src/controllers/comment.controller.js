@@ -155,10 +155,42 @@ const updateComment = asyncHandler(async(req, res)=>{
 
 })
 
+const deleteComment = asyncHandler(async (req, res) => {
+    const {videoId, comment_id} =  req.params
+
+    // Authenticated user ID
+    const owner = req.user._id
+
+    if(!videoId){
+        throw new ApiError(404, "videoId not found while deleting the comment")
+    }
+    if(!comment_id){
+        throw new ApiError(404, "comment_id not found while deleting the comment")
+    }
+
+     const deletedComment = await comment.findOneAndDelete(
+        {
+            _id:comment_id,
+            video:videoId,
+            owner:owner
+        }
+    )
+
+    if(!deletedComment){
+        throw new ApiError(404, "Comment not found or you are not authorized to delete it")
+    }
+
+    return res
+    .status(200)
+    .json(200, deletedComment , "Comment deleted succesfully")
+
+})
+
 
 
 export {
     getVideoComment,
     addComment,
-    updateComment
+    updateComment,
+    deleteComment
 }
