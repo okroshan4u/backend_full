@@ -154,7 +154,73 @@ const publishAVideo = asyncHandler(async (req, res) => {
 
 })
 
+const getVideoById = asyncHandler(async (req, res) => {
+    const { videoId } = req.params
+    //TODO: get video by id
+    // if(!videoId){
+    //     throw new ApiError(400, "video id is required or video not found")
+    // }
+
+
+
+    //Aggregation ka result hamesha array hota hai.
+    // Agar video nahi mili toh result hoga:
+    // []
+
+    //JavaScript mein empty array truthy hota hai.
+    //  video) kaam nahi karega.
+
+    if (!mongoose.Types.ObjectId.isValid(videoId)) {
+        throw new ApiError(400, "Invalid video ID")
+    }
+
+    const video = await Video.aggregate([
+        {
+            $match:{
+                _id: new mongoose.Types.ObjectId(videoId)
+            }
+        },
+        {
+            $lookup:{
+                from:"users",
+                localField:"owner",
+                foreignField:"_id",
+                as:"owner",
+                pipeline:[
+                    {
+                       $project:{
+                        fullname:1,
+                        username:1,
+                        avatar:1
+                       } 
+                    }
+                ]
+            }
+        },
+        {
+            $addFields:{
+                owner:{
+                    // $first:"owner" // - "owner" → Normal string hai.
+                    // - "$owner" → MongoDB ko bol rahe ho ki owner field ki value uthao.
+                    $first:"$owner"
+                }
+            }
+        }
+    ])
+
+    if (video.length === 0) {
+        throw new ApiError(404, "Video not found")
+    }
+
+    return res
+    .status(200)
+    .json(new ApiResponse(200, video[0] , "Video fetched successfully"))
+
+
+})
+
 export {
     getAllVideos,
-    publishAVideo
+    publishAVideo,
+    getVideoById
 }
