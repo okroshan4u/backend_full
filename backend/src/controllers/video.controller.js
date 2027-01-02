@@ -219,8 +219,136 @@ const getVideoById = asyncHandler(async (req, res) => {
 
 })
 
+const updateVideo = asyncHandler(async (req, res) => {
+    const { videoId } = req.params
+    //TODO: update video details like title, description, thumbnail
+    if(!mongoose.Types.ObjectId.isValid(videoId)){
+        throw new ApiError(400,"invalid video id")
+    }
+
+    const existingVideo = await Video.findOne({
+        _id:videoId,
+        owner:req.user._id
+    })
+
+    if(!existingVideo){
+        throw new ApiError(404, "video not found to update")
+    }
+
+
+    const {title , description} = req.body
+
+    const updateData = {}
+
+    if(title !== undefined){
+            if (!title.trim()) {
+                throw new ApiError(400, "Title cannot be empty")
+            }
+        updateData.title = title.trim()
+    }
+    if(description !== undefined){
+        updateData.description = description.trim()
+    }
+
+    const thumbnailLocalPath = req.files?.thumbnail?.[0]?.path
+    const videoFilePath = req.files?.videoFile?.[0]?.path 
+
+    if(thumbnailLocalPath){
+        const thumbnail = await uploadOnCloudinary(thumbnailLocalPath)
+
+        if(!thumbnail){
+            throw new ApiError(500, "thumbnail upload failed")
+        }
+
+        updateData.thumbnail = thumbnail.secure_url
+    }
+
+    if(videoFilePath){
+        const videoFile = await uploadOnCloudinary(videoFilePath)
+
+        if(!videoFile){
+            throw new ApiError(500, "video upload failed")
+        }
+        updateData.videoFile = videoFile.secure_url
+        updateData.duration = videoFile.duration
+    }
+
+    if(Object.keys(updateData).length === 0){
+        throw new ApiError(404, "No fileds provided for update")
+    }
+
+    const Updatedvideo = await Video.findOneAndUpdate(
+        {
+            _id: videoId,
+            owner:req.user._id
+        },
+        {
+            $set:updateData
+        },
+        {new:true,
+        runValidators:true
+
+        }
+    )
+
+// comments
+    /*
+WHY DO WE CHECK BOTH _id AND owner WHILE UPDATING A VIDEO?
+
+Suppose User A owns a video:
+    videoId = "123"
+    owner   = "111"
+
+Now User B (owner ID = "222") tries to update User A's video.
+
+Our query:
+    Video.findOneAndUpdate(
+        {
+            _id: videoId,
+            owner: req.user._id
+        },
+        {
+            $set: updateData
+        },
+        { new: true }
+    )
+
+MongoDB checks TWO conditions:
+    1. Does the video _id match?
+    2. Does the owner ID match the logged-in user?
+
+Since User B is not the owner:
+    _id matches       -> TRUE
+    owner matches    -> FALSE
+
+Both conditions must match because MongoDB uses AND logic
+when multiple fields are provided in a query.
+
+Therefore:
+    MongoDB returns null.
+    The video is NOT updated.
+
+IMPORTANT:
+Checking only _id is not sufficient for authorization.
+Someone who knows another user's videoId might try to update
+that video.
+
+By checking both _id and owner, we ensure that:
+A user can update ONLY their own videos.
+
+This is called OWNERSHIP VALIDATION / AUTHORIZATION.
+*/
+
+
+    return res
+    .status(200)
+    .json(new ApiResponse(200, Updatedvideo, "Video updated successfully"))
+
+})
+
 export {
     getAllVideos,
     publishAVideo,
-    getVideoById
+    getVideoById,
+    updateVideo
 }
