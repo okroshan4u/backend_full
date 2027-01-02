@@ -1,8 +1,8 @@
 import mongoose from "mongoose"
-import { asyncHandler } from "../utils/asyncHandler"
-import { ApiError } from "../utils/ApiError"
-import { comment } from "../models/comment.model"
-import { ApiResponse } from "../utils/ApiResponse"
+import { asyncHandler } from "../utils/asyncHandler.js"
+import { ApiError } from "../utils/ApiError.js"
+import { comment } from "../models/comment.model.js"
+import { ApiResponse } from "../utils/ApiResponse.js"
 
 const getVideoComment = asyncHandler(async(req, res)=>{
     const {videoId} = req.params
@@ -94,7 +94,7 @@ const addComment = asyncHandler(async(req, res)=>{
 
     const newComment = await comment.create({
         content:content, 
-        videoId: videoId , 
+        video: videoId , 
         owner:owner
     })
 
@@ -103,8 +103,8 @@ const addComment = asyncHandler(async(req, res)=>{
     }
 
     return res
-    .status(200)
-    .json(new ApiResponse(200, newComment , "Comment added successfully"))
+    .status(201)
+    .json(new ApiResponse(201, newComment , "Comment added successfully"))
     
    
 })
@@ -182,7 +182,7 @@ const deleteComment = asyncHandler(async (req, res) => {
 
     return res
     .status(200)
-    .json(200, deletedComment , "Comment deleted succesfully")
+    .json(new ApiResponse(200, deletedComment , "Comment deleted succesfully"))
 
 })
 

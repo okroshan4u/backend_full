@@ -1,0 +1,109 @@
+import mongoose from "mongoose"
+import mongooseAggregatePaginate from "mongoose-aggregate-paginate-v2"
+import { asyncHandler } from "../utils/asyncHandler.js"
+import { ApiResponse } from "../utils/ApiResponse.js"
+import { ApiError } from "../utils/ApiError.js"
+import { Video } from "../models/video.models.js"
+
+const getAllVideos = asyncHandler(async(req, res)=>{
+        const { page = 1, limit = 10, query, sortBy, sortType, userId } = req.query
+   
+         const filter = { isPublished: true };
+   
+        if(query){
+            filter.$or = [
+               {title:{$regex: query, $options: "i"}},
+               {description:{$regex:query, $options: "i"}}
+            ]
+        }
+   
+        // if(userId){
+        //    filter.owner = userId
+        // }   // use this for populate method 
+
+        if (userId) {
+            if (!mongoose.Types.ObjectId.isValid(userId)) {
+                throw new ApiError(400, "Invalid userId")
+            }
+
+            filter.owner = new mongoose.Types.ObjectId(userId)
+        }
+    // Yahan hum string ko explicitly MongoDB ObjectId mein convert kar rahe hain.
+    // Conversion kyun zaroori hai?
+    // Mongoose ke normal queries mein automatic type casting hoti hai:
+    // Lekin aggregation pipeline mein automatic casting nahi hoti:
+        const sortOptions = {}
+   
+        if(sortBy){
+            // sortType agar "asc" ya "1" ho toh 1, warna default -1 (desc)
+            sortOptions[sortBy] = sortType == 'asc' || sortType == "1" ? 1 : -1;
+        }else{
+           sortOptions.createdAt = - 1; // Default sort: sabse naye videos pehle
+        }
+   
+        // const allVideos = await Video.find(filter)
+        //                    .populate("owner", "fullname username avatar")
+        //                    .sort(sortOptions)
+        //                    .skip((Number(page)-1)*Number(limit))
+        //                    .limit(Number(limit))
+
+
+        const allVideos = await Video.aggregate([
+            {
+                $match: filter
+            },
+            {
+                $lookup:{
+                    from:"users",
+                    localField:"owner",
+                    foreignField:"_id",
+                    as:"owner",
+                    pipeline:[
+                        {
+                            $project:{
+                                fullname:1,
+                                username:1,
+                                avatar:1
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                $addFields:{
+                    owner:{
+                        $first:"$owner"
+                    }
+                }
+            },
+            {
+                $sort: sortOptions
+            },
+            {
+                $skip:(Number(page) - 1) * Number(limit)
+            },
+            {
+                $limit:Number(limit)
+            }
+        ])
+   
+       const totalVideos = await Video.countDocuments(filter)
+   
+       return res 
+       .status(200)
+       .json(new ApiResponse(200, 
+           {allVideos , 
+               pagination: {
+                   totalVideos,
+                   currentPage: Number(page),
+                   totalPages: Math.ceil(totalVideos / Number(limit))
+               }
+           }, "all videos feteched successully"))
+           
+})
+
+
+
+export {
+    getAllVideos
+}
