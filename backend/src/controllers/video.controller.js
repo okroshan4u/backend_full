@@ -5,6 +5,7 @@ import { ApiResponse } from "../utils/ApiResponse.js"
 import { ApiError } from "../utils/ApiError.js"
 import { Video } from "../models/video.models.js"
 import { uploadOnCloudinary } from "../utils/cloudinary.js"
+import { comment } from "../models/comment.model.js"
 
 const getAllVideos = asyncHandler(async(req, res)=>{
         const { page = 1, limit = 10, query, sortBy, sortType, userId } = req.query
@@ -345,6 +346,73 @@ This is called OWNERSHIP VALIDATION / AUTHORIZATION.
     .json(new ApiResponse(200, Updatedvideo, "Video updated successfully"))
 
 })
+
+
+const deleteVideo = asyncHandler(async (req, res) => {
+    const { videoId } = req.params
+    //TODO: delete video
+    const owner = req.user._id 
+
+    if (!mongoose.Types.ObjectId.isValid(videoId)) {
+        throw new ApiError(400, "Invalid video ID")
+    }
+
+    // Transaction ke methods
+
+    // Method	                       Kaam
+    // mongoose.startSession()	       Transaction session create karta hai
+    // session.startTransaction()	   Transaction start karta hai
+    // session.commitTransaction()	   Changes confirm karta hai
+    // session.abortTransaction()	   Changes rollback karta hai
+    // session.endSession()	Session    close karta hai
+
+      // Step 1: Create a session
+    const session = await mongoose.startSession()  // session created here
+
+    try {
+        // step 2: start transaction
+        session.startTransaction()
+
+        // Step 3: Delete video
+        const deletedVideo = await Video.findOneAndDelete(
+            {
+                _id:videoId,
+                owner:owner
+            },
+            {session}
+        )
+        
+        if(!deletedVideo){
+            throw new ApiError(500, "Video deletion failed")
+        }
+
+        // Step 4: Delete all comments of this video
+        await comment.deleteMany(
+            {
+                video:videoId
+            },
+            {session}
+        )
+
+         // Step 5: Commit transaction
+         await session.commitTransaction()
+
+        return res
+        .status(200)
+        .json(new ApiResponse(200, deletedVideo , "Video deleted succesully"))
+    } catch (error) {
+         // Step 6: If anything fails, rollback
+         session.abortTransaction()
+
+         throw new ApiError(500, "deletion failed ")
+    }
+    finally{
+        // Step 7: Close session
+        await session.endSession()
+    }
+
+})
+
 
 export {
     getAllVideos,
