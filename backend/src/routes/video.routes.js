@@ -1,0 +1,49 @@
+import {Router} from "express"
+import { verifyJWT } from "../middlewares/auth.middlewares.js"
+import { upload } from "../middlewares/multer.middleware.js"
+import { publishAVideo } from "../controllers/video.controller.js"
+
+
+
+const router = Router()
+
+// Secured Routes
+// router.route("/").post(
+//     verifyJWT,
+//     upload.fields([
+//         {
+//             name:"videoFile",
+//             maxCount:1
+//         },
+//         {
+//             name:"thumbnail",
+//             maxCount:1
+//         }
+//     ]),
+//     publishAVideo
+    
+// )
+
+router.route("/").post(
+    verifyJWT,
+       (req, res, next) => {
+        console.log("Multer is starting...")
+        next()
+    },
+    upload.fields([
+        {
+            name: "videoFile",
+            maxCount: 1
+        },
+        {
+            name: "thumbnail",
+            maxCount: 1
+        }
+    ]),
+    publishAVideo
+)
+
+router.route("/")
+
+
+export default router
