@@ -1,7 +1,7 @@
 import {Router} from "express"
 import { verifyJWT } from "../middlewares/auth.middlewares.js"
 import { upload } from "../middlewares/multer.middleware.js"
-import { publishAVideo } from "../controllers/video.controller.js"
+import { getAllVideos, publishAVideo } from "../controllers/video.controller.js"
 
 
 
@@ -43,7 +43,7 @@ router.route("/").post(
     publishAVideo
 )
 
-router.route("/")
+router.route("/").get(verifyJWT, getAllVideos)
 
 
 export default router
