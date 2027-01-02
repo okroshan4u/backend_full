@@ -4,6 +4,7 @@ import { asyncHandler } from "../utils/asyncHandler.js"
 import { ApiResponse } from "../utils/ApiResponse.js"
 import { ApiError } from "../utils/ApiError.js"
 import { Video } from "../models/video.models.js"
+import { uploadOnCloudinary } from "../utils/cloudinary.js"
 
 const getAllVideos = asyncHandler(async(req, res)=>{
         const { page = 1, limit = 10, query, sortBy, sortType, userId } = req.query
@@ -102,8 +103,58 @@ const getAllVideos = asyncHandler(async(req, res)=>{
            
 })
 
+const publishAVideo = asyncHandler(async (req, res) => {
+    const { title, description} = req.body
+    // TODO: get video, upload to cloudinary, create video
 
+    if(!title?.trim() || !description?.trim()){
+        throw new ApiError(404, "Please provide title and description both")
+    }
+
+    const owner = req.user._id
+
+    const vidoeLocalPath = req.files?.videoFile?.[0]?.path 
+    const vidoeThumbnailPath = req.files?.thumbnail?.[0]?.path 
+
+    if(!vidoeLocalPath){
+        throw new ApiError(400, "Video file is required")
+    }
+    if(!vidoeThumbnailPath){
+        throw new ApiError(400, "Video thumbnail is required")
+    }
+
+    const videoFile = await uploadOnCloudinary(vidoeLocalPath)
+    const thumbnail = await uploadOnCloudinary(vidoeThumbnailPath)
+
+    if(!videoFile){
+        throw new ApiError(500, "Video upload failed")
+    }
+
+    if(!thumbnail){
+        throw new ApiError(500, "thumbnail upload failed")
+    }
+
+    console.log("Video URL:", videoFile.secure_url)
+    console.log("thumbnail URL:", thumbnail.secure_url)
+
+
+    const video = await Video.create({
+        videoFile:videoFile.secure_url,
+        thumbnail:thumbnail.secure_url,
+        duration:videoFile.duration,
+        title,
+        description,
+        owner
+    })
+
+
+    return res.status(201).json(
+        new ApiResponse(201,video, "Published a video")
+    )
+
+})
 
 export {
-    getAllVideos
+    getAllVideos,
+    publishAVideo
 }
